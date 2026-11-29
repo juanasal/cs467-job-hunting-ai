@@ -99,14 +99,19 @@ def _text_files_under(roots):
     )
 
 
+from pathlib import Path
+
+
 def _assert_no_configured_secret_values(files, secrets):
     __tracebackhide__ = True
     leaked_files = []
+
     for file_path in files:
         try:
             contents = file_path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
+
         if any(secret in contents for secret in secrets):
             try:
                 display_path = file_path.relative_to(REPOSITORY_ROOT).as_posix()
