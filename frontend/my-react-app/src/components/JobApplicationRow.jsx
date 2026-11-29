@@ -1,7 +1,8 @@
 import { ChevronRight } from "lucide-react";
 
 export default function JobApplicationRow({ job, onSelect }) {
-  const formattedDate = new Date(`${job.date}T12:00:00`).toLocaleDateString(
+  // job.date is the tracking row's updated_at (ISO 8601).
+  const formattedDate = new Date(job.date).toLocaleDateString(
     "en-US",
     {
       month: "short",
