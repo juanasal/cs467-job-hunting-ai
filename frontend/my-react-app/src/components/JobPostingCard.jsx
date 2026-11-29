@@ -16,7 +16,7 @@ function formatDate(value) {
   });
 }
 
-export default function JobPostingCard({ job, match, onTrack, onViewDetails, children }) {
+export default function JobPostingCard({ job, match, onViewDetails, children }) {
   const formatSalary = (amount) =>
     new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -117,15 +117,6 @@ export default function JobPostingCard({ job, match, onTrack, onViewDetails, chi
           onClick={onViewDetails}
         >
           View details
-        </button>
-      )}
-
-      {onTrack && (
-        <button
-          className="secondary-button"
-          onClick={() => onTrack(job)}
-        >
-          Track application
         </button>
       )}
 

@@ -7,17 +7,16 @@ A component-driven React application built with Vite and Lucide icons to help us
 ```text
 src/
 ├── components/                  # Reusable UI building blocks
-│   ├── JobApplicationRow.jsx    # Renders an individual application row inside tables
-│   ├── JobDetails.jsx           # Job details page for a recommendation, from GET /api/jobs/{job_id}
+│   ├── JobApplicationRow.jsx    # One row of the Recent/All Applications table (jobs marked applied in GET /api/tracking)
+│   ├── JobDetails.jsx           # Job details page for a recommendation or applied job, from GET /api/jobs/{job_id}
 │   ├── JobPostingCard.jsx       # Renders a job card (sample postings, or a recommendation with its fit score and View details button)
 │   ├── RecommendedJobs.jsx      # Dashboard list of ranked jobs from GET /api/recommendations
 │   ├── Sidebar.jsx              # App navigation panel, workspace links, and login toggle
-│   ├── StatCard.jsx             # Renders metric cards (Total, In Progress, Offers, Rejected)
 │   ├── TrackedJobs.jsx          # Tracked Jobs page: Saved / Applied / Dismissed tabs from the tracking API, with Restore for dismissed jobs
-│   └── TrackingButtons.jsx      # Save / Mark applied / Dismiss buttons that call PUT/DELETE /api/tracking/{job_id}
+│   ├── TrackingButtons.jsx      # Save / Mark applied / Dismiss buttons that call PUT/DELETE /api/tracking/{job_id}
+│   └── useJobDetails.js         # Hook that loads tracked jobs' details from GET /api/jobs/{job_id} (Tracked Jobs + applications table)
 ├── data/                        # Static and mock data files (easy to swap for APIs)
-│   ├── applications.js          # Initial array of tracked user job applications
-│   └── jobPostings.js           # Sample/explore job listings available to track
+│   └── jobPostings.js           # Sample job listings for the Job Postings page
 ├── api.js                       # apiFetch(): shared helper for API requests that need login
 ├── App.css                      # Shared styling stylesheet for the app shell and components
 ├── App.jsx                      # Core layout wrapper, page state, router, and business logic
@@ -71,6 +70,8 @@ The ranked job dashboard (JH-042: `src/components/RecommendedJobs.jsx` and `src/
 The job details page (JH-043: `src/components/JobDetails.jsx` and `src/components/JobDetails.test.jsx`, the `onViewDetails` button in `src/components/JobPostingCard.jsx`, the `onViewJob` prop and its test in `src/components/RecommendedJobs.jsx` and `src/components/RecommendedJobs.test.jsx`, the details page state in `src/App.jsx`, the job details styles in `src/App.css`, and the related updates to this README and `documentation/DATA_CONTRACT.md`) was generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/UbTyTLBaazs1g3pSoxqxRW](https://claude.ai/artifact/UbTyTLBaazs1g3pSoxqxRW) documents the GenAI interaction that led to my code.
 
 The save, dismiss, and applied buttons and tracking views (JH-046: `src/components/TrackingButtons.jsx`, `src/components/TrackedJobs.jsx`, and `src/App.tracking.test.jsx`, the shared tracking state and Tracked Jobs page in `src/App.jsx`, the tracking buttons in `src/components/RecommendedJobs.jsx`, `src/components/JobDetails.jsx`, and `src/components/JobPostingCard.jsx`, the Tracked Jobs link in `src/components/Sidebar.jsx`, the tracking styles in `src/App.css`, and the related updates to this README) were generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/XGufTsiUWtNy14UnC3P1q7](https://claude.ai/artifact/XGufTsiUWtNy14UnC3P1q7) documents the GenAI interaction that led to my code.
+
+The applications table switch from sample data to real applied jobs (`src/components/useJobDetails.js`, the applications table, `updated_at` tracking state, and removed stat cards and sample popup in `src/App.jsx`, the shared job loading in `src/components/TrackedJobs.jsx`, the applied date in `src/components/JobApplicationRow.jsx`, the removed track button in `src/components/JobPostingCard.jsx`, the applications table tests in `src/App.tracking.test.jsx`, the removal of `src/data/applications.js` and `src/components/StatCard.jsx`, and the related updates to this README) was generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/QXvMoz5LPFFXvegKGxU9UX](https://claude.ai/artifact/QXvMoz5LPFFXvegKGxU9UX) documents the GenAI interaction that led to my code.
 
 ## How to Run
 

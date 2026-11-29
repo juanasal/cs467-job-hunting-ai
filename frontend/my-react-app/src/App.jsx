@@ -1,16 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  BriefcaseBusiness,
   Search,
-  Clock3,
-  CircleCheck,
-  XCircle,
   Menu,
   MapPin,
   UserRound,
 } from "lucide-react";
 
-import { initialApplications } from "./data/applications";
 import { jobPostings } from "./data/jobPostings";
 
 // GenAI attribution:
@@ -26,12 +21,12 @@ import {
 } from "./data/preferenceMatching";
 
 import Sidebar from "./components/Sidebar";
-import StatCard from "./components/StatCard";
 import JobApplicationRow from "./components/JobApplicationRow";
 import JobPostingCard from "./components/JobPostingCard";
 import RecommendedJobs from "./components/RecommendedJobs";
 import JobDetails from "./components/JobDetails";
 import TrackedJobs from "./components/TrackedJobs";
+import useJobDetails from "./components/useJobDetails";
 
 // GenAI attribution:
 // Developed with assistance from ChatGPT (OpenAI).
@@ -63,11 +58,8 @@ const ALLOWED_WORKPLACE_TYPES = ["remote", "hybrid", "onsite"];
 
 export default function App() {
   const [activePage, setActivePage] = useState("Dashboard");
-  const [jobs, setJobs] = useState(initialApplications);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("All Statuses");
-  const [selectedJob, setSelectedJob] = useState(null);
-  // Recommended job opened from the Dashboard (JH-043).
+  // Job opened from the Dashboard or Applied Jobs page (JH-043).
   const [detailsJobId, setDetailsJobId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState(null);
@@ -123,6 +115,8 @@ export default function App() {
   // ({ job_id: status }), loaded from GET /api/tracking, so the Dashboard,
   // job details, and Tracked Jobs page always show the same status.
   const [tracking, setTracking] = useState({});
+  // { job_id: updated_at }, used as the applied date in the applications table.
+  const [trackingUpdatedAt, setTrackingUpdatedAt] = useState({});
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [trackingError, setTrackingError] = useState("");
 
@@ -133,6 +127,7 @@ export default function App() {
 
     async function loadTracking() {
       setTracking({});
+      setTrackingUpdatedAt({});
       setTrackingError("");
       setTrackingLoading(true);
 
@@ -154,6 +149,11 @@ export default function App() {
           setTracking(
             Object.fromEntries(
               data.tracking.map((row) => [row.job_id, row.status])
+            )
+          );
+          setTrackingUpdatedAt(
+            Object.fromEntries(
+              data.tracking.map((row) => [row.job_id, row.updated_at])
             )
           );
         }
@@ -195,6 +195,20 @@ export default function App() {
       throw new Error("Tracking update failed");
     }
 
+    // PUT returns the tracking row; its updated_at only moves when the
+    // status actually changes.
+    const data = status ? await response.json().catch(() => ({})) : null;
+
+    setTrackingUpdatedAt((current) => {
+      const next = { ...current };
+      if (status) {
+        next[jobId] = data?.updated_at || new Date().toISOString();
+      } else {
+        delete next[jobId];
+      }
+      return next;
+    });
+
     setTracking((current) => {
       const next = { ...current };
       if (status) {
@@ -211,7 +225,6 @@ export default function App() {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setUser(null);
-      setSelectedJob(null);
       setDetailsJobId(null);
 
       if (PRIVATE_PAGES.includes(activePage)) {
@@ -257,7 +270,6 @@ export default function App() {
 
       setUser(null);
       setActivePage("Dashboard");
-      setSelectedJob(null);
       setDetailsJobId(null);
       setAuthMessage("");
     } catch (err) {
@@ -441,38 +453,43 @@ export default function App() {
     );
   });
 
-  const statuses = [
-    "Applied",
-    "In Progress",
-    "Interview",
-    "Offer",
-    "Rejected",
-  ];
+  // Applications table: the user's jobs with status "applied" in the
+  // shared tracking data, newest first. Job details come from
+  // GET /api/jobs/{job_id}, the same way the Tracked Jobs page loads them.
+  const appliedJobIds = Object.keys(tracking)
+    .filter((jobId) => tracking[jobId] === "applied")
+    .map(Number)
+    .sort((a, b) =>
+      String(trackingUpdatedAt[b]).localeCompare(String(trackingUpdatedAt[a]))
+    );
+  const appliedJobDetails = useJobDetails(appliedJobIds);
 
-  const filteredJobs = useMemo(() => {
-    return jobs.filter((job) => {
-      const term = search.toLowerCase();
+  const applications = appliedJobIds.map((jobId) => {
+    const job = appliedJobDetails[jobId];
 
-      const matchesSearch =
-        job.company.toLowerCase().includes(term) ||
-        job.position.toLowerCase().includes(term) ||
-        job.location.toLowerCase().includes(term);
+    return {
+      id: jobId,
+      company:
+        job === undefined
+          ? "Loading job..."
+          : job?.company || "Company not listed",
+      position:
+        job === null
+          ? "This job's details couldn't be loaded."
+          : job?.title || "",
+      location: job?.location || "",
+      date: trackingUpdatedAt[jobId],
+      status: "Applied",
+    };
+  });
 
-      const matchesStatus =
-        filter === "All Statuses" || job.status === filter;
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [jobs, search, filter]);
-
-  const counts = {
-    total: jobs.length,
-    progress: jobs.filter((j) =>
-      ["Applied", "In Progress", "Interview"].includes(j.status)
-    ).length,
-    offers: jobs.filter((j) => j.status === "Offer").length,
-    rejected: jobs.filter((j) => j.status === "Rejected").length,
-  };
+  const searchTerm = search.toLowerCase();
+  const filteredJobs = applications.filter(
+    (job) =>
+      job.company.toLowerCase().includes(searchTerm) ||
+      job.position.toLowerCase().includes(searchTerm) ||
+      job.location.toLowerCase().includes(searchTerm)
+  );
 
   function navigate(page) {
     if (PRIVATE_PAGES.includes(page) && !user) {
@@ -484,47 +501,7 @@ export default function App() {
 
     setActivePage(page);
     setSidebarOpen(false);
-    setSelectedJob(null);
     setDetailsJobId(null);
-  }
-
-  function updateStatus(id, status) {
-    setJobs((current) =>
-      current.map((job) =>
-        job.id === id ? { ...job, status } : job
-      )
-    );
-
-    setSelectedJob((current) =>
-      current?.id === id ? { ...current, status } : current
-    );
-  }
-
-  function handleTrackJob(job) {
-    const alreadyApplied = jobs.some(
-      (application) =>
-        application.company === job.company &&
-        application.position === job.title
-    );
-
-    if (alreadyApplied) {
-      window.alert("You have already added this application.");
-      return;
-    }
-
-    setJobs((current) => [
-      {
-        id: Date.now(),
-        company: job.company,
-        position: job.title,
-        location: job.location,
-        date: new Date().toISOString().slice(0, 10),
-        status: "Applied",
-      },
-      ...current,
-    ]);
-
-    navigate("Applied Jobs");
   }
 
   // Do not display unrestricted results while a signed-in user's
@@ -585,7 +562,9 @@ export default function App() {
           </p>
         )}
 
-        {activePage === "Dashboard" && user && detailsJobId != null ? (
+        {(activePage === "Dashboard" || activePage === "Applied Jobs") &&
+        user &&
+        detailsJobId != null ? (
           <JobDetails
             jobId={detailsJobId}
             onBack={() => setDetailsJobId(null)}
@@ -826,7 +805,6 @@ export default function App() {
                     <JobPostingCard
                       key={job.job_id}
                       job={job}
-                      onTrack={handleTrackJob}
                     />
                   ))}
 
@@ -890,42 +868,6 @@ export default function App() {
               />
             )}
 
-            {activePage === "Dashboard" && (
-              <section className="stats-grid">
-                <StatCard
-                  icon={<BriefcaseBusiness />}
-                  label="Total Applications"
-                  value={counts.total}
-                  note="All tracked applications"
-                  color="blue"
-                />
-
-                <StatCard
-                  icon={<Clock3 />}
-                  label="In Progress"
-                  value={counts.progress}
-                  note="Applied, interviews and reviews"
-                  color="amber"
-                />
-
-                <StatCard
-                  icon={<CircleCheck />}
-                  label="Offers"
-                  value={counts.offers}
-                  note="Potential opportunities"
-                  color="green"
-                />
-
-                <StatCard
-                  icon={<XCircle />}
-                  label="Rejected"
-                  value={counts.rejected}
-                  note="Applications not selected"
-                  color="red"
-                />
-              </section>
-            )}
-
             <section className="jobs-panel">
               <div className="panel-header">
                 <div>
@@ -940,11 +882,35 @@ export default function App() {
                   </p>
                 </div>
 
-                <span className="results-count">
-                  {filteredJobs.length} jobs
-                </span>
+                {user && (
+                  <span className="results-count">
+                    {filteredJobs.length} jobs
+                  </span>
+                )}
               </div>
 
+              {authLoading ? (
+                <p className="empty-state" role="status">
+                  Checking your session...
+                </p>
+              ) : !user ? (
+                <p className="empty-state">
+                  Sign in to see the jobs you've applied to.
+                </p>
+              ) : trackingLoading ? (
+                <p className="empty-state" role="status">
+                  Loading your applied jobs...
+                </p>
+              ) : trackingError ? (
+                <p className="profile-form-error" role="alert">
+                  {trackingError}
+                </p>
+              ) : applications.length === 0 ? (
+                <p className="empty-state" role="status">
+                  No applied jobs yet
+                </p>
+              ) : (
+              <>
               <div className="table-toolbar">
                 <div className="search-box">
                   <Search size={18} />
@@ -958,22 +924,6 @@ export default function App() {
                     }
                   />
                 </div>
-
-                <select
-                  aria-label="Filter by status"
-                  value={filter}
-                  onChange={(e) =>
-                    setFilter(e.target.value)
-                  }
-                >
-                  <option>All Statuses</option>
-
-                  {statuses.map((status) => (
-                    <option key={status}>
-                      {status}
-                    </option>
-                  ))}
-                </select>
               </div>
 
               <div className="table-scroll">
@@ -993,7 +943,7 @@ export default function App() {
                       <JobApplicationRow
                         key={job.id}
                         job={job}
-                        onSelect={setSelectedJob}
+                        onSelect={() => setDetailsJobId(job.id)}
                       />
                     ))}
 
@@ -1010,6 +960,15 @@ export default function App() {
                   </tbody>
                 </table>
               </div>
+
+              <p className="adzuna-attribution">
+                Jobs by{" "}
+                <a href="https://www.adzuna.com" target="_blank" rel="noreferrer">
+                  The Adzuna API
+                </a>
+              </p>
+              </>
+              )}
             </section>
           </>
         ) : (
@@ -1038,88 +997,6 @@ export default function App() {
         )}
       </main>
 
-      {selectedJob && (
-        <div
-          className="modal-backdrop"
-          onClick={() =>
-            setSelectedJob(null)
-          }
-        >
-          <section
-            className="job-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="job-modal-title"
-            onClick={(e) =>
-              e.stopPropagation()
-            }
-          >
-            <div className="modal-heading">
-              <div>
-                <p className="eyebrow">
-                  APPLICATION DETAILS
-                </p>
-
-                <h2 id="job-modal-title">
-                  {selectedJob.company}
-                </h2>
-
-                <p>
-                  {selectedJob.position}
-                </p>
-              </div>
-
-              <button
-                className="icon-button"
-                aria-label="Close details"
-                onClick={() =>
-                  setSelectedJob(null)
-                }
-              >
-                ×
-              </button>
-            </div>
-
-            <p className="detail-label">
-              Location
-            </p>
-
-            <p>
-              {selectedJob.location}
-            </p>
-
-            <p className="detail-label">
-              Application status
-            </p>
-
-            <select
-              value={selectedJob.status}
-              onChange={(e) =>
-                updateStatus(
-                  selectedJob.id,
-                  e.target.value
-                )
-              }
-            >
-              {statuses.map((status) => (
-                <option key={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-
-            <button
-              className="primary-button modal-done"
-              onClick={() =>
-                setSelectedJob(null)
-              }
-            >
-              Done
-            </button>
-          </section>
-        </div>
-      )}
-
       {loginOpen && (
         <LoginForm
           notice={loginNotice}
@@ -1137,7 +1014,6 @@ export default function App() {
               returnPage || DEFAULT_PRIVATE_PAGE
             );
             setReturnPage(null);
-            setSelectedJob(null);
           }}
         />
       )}
