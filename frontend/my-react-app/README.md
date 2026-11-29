@@ -12,7 +12,9 @@ src/
 │   ├── JobPostingCard.jsx       # Renders a job card (sample postings, or a recommendation with its fit score and View details button)
 │   ├── RecommendedJobs.jsx      # Dashboard list of ranked jobs from GET /api/recommendations
 │   ├── Sidebar.jsx              # App navigation panel, workspace links, and login toggle
-│   └── StatCard.jsx             # Renders metric cards (Total, In Progress, Offers, Rejected)
+│   ├── StatCard.jsx             # Renders metric cards (Total, In Progress, Offers, Rejected)
+│   ├── TrackedJobs.jsx          # Tracked Jobs page: Saved / Applied / Dismissed tabs from the tracking API, with Restore for dismissed jobs
+│   └── TrackingButtons.jsx      # Save / Mark applied / Dismiss buttons that call PUT/DELETE /api/tracking/{job_id}
 ├── data/                        # Static and mock data files (easy to swap for APIs)
 │   ├── applications.js          # Initial array of tracked user job applications
 │   └── jobPostings.js           # Sample/explore job listings available to track

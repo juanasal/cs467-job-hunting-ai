@@ -16,7 +16,7 @@ function formatDate(value) {
   });
 }
 
-export default function JobPostingCard({ job, match, onTrack, onViewDetails }) {
+export default function JobPostingCard({ job, match, onTrack, onViewDetails, children }) {
   const formatSalary = (amount) =>
     new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -128,6 +128,9 @@ export default function JobPostingCard({ job, match, onTrack, onViewDetails }) {
           Track application
         </button>
       )}
+
+      {/* Extra controls, e.g. the JH-046 tracking buttons. */}
+      {children}
     </article>
   );
 }

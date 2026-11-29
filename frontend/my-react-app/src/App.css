@@ -573,3 +573,47 @@ Reviewed and adapted for the CS467 Job Hunting AI project.
 .job-details-description {
   white-space: pre-line;
 }
+
+/* Save / applied / dismiss buttons and Tracked Jobs tabs (JH-046) */
+
+.tracking-controls,
+.tracking-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tracking-tabs {
+  margin-bottom: 12px;
+}
+
+.tracking-button[aria-pressed="true"] {
+  color: white;
+  background: #3478f6;
+  border-color: #3478f6;
+}
+
+.tracking-button:disabled {
+  opacity: 0.6;
+}
+
+.tracking-note {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.tracking-error {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+}
+
+@media (max-width: 760px) {
+  .posting-card .tracking-controls {
+    margin-left: 55px;
+  }
+
+  .posting-card .tracking-controls .secondary-button {
+    margin-left: 0;
+  }
+}
