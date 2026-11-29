@@ -70,6 +70,8 @@ The ranked job dashboard (JH-042: `src/components/RecommendedJobs.jsx` and `src/
 
 The job details page (JH-043: `src/components/JobDetails.jsx` and `src/components/JobDetails.test.jsx`, the `onViewDetails` button in `src/components/JobPostingCard.jsx`, the `onViewJob` prop and its test in `src/components/RecommendedJobs.jsx` and `src/components/RecommendedJobs.test.jsx`, the details page state in `src/App.jsx`, the job details styles in `src/App.css`, and the related updates to this README and `documentation/DATA_CONTRACT.md`) was generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/UbTyTLBaazs1g3pSoxqxRW](https://claude.ai/artifact/UbTyTLBaazs1g3pSoxqxRW) documents the GenAI interaction that led to my code.
 
+The save, dismiss, and applied buttons and tracking views (JH-046: `src/components/TrackingButtons.jsx`, `src/components/TrackedJobs.jsx`, and `src/App.tracking.test.jsx`, the shared tracking state and Tracked Jobs page in `src/App.jsx`, the tracking buttons in `src/components/RecommendedJobs.jsx`, `src/components/JobDetails.jsx`, and `src/components/JobPostingCard.jsx`, the Tracked Jobs link in `src/components/Sidebar.jsx`, the tracking styles in `src/App.css`, and the related updates to this README) were generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/XGufTsiUWtNy14UnC3P1q7](https://claude.ai/artifact/XGufTsiUWtNy14UnC3P1q7) documents the GenAI interaction that led to my code.
+
 ## How to Run
 
 1. Start FastAPI on port `8000` using the [backend setup guide](../../backend/README.md#run-the-server). The Vite dev server proxies `/api/` requests to `http://127.0.0.1:8000`.
