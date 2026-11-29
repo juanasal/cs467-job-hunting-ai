@@ -12,7 +12,9 @@ src/
 │   ├── JobPostingCard.jsx       # Renders a job card (sample postings, or a recommendation with its fit score and View details button)
 │   ├── RecommendedJobs.jsx      # Dashboard list of ranked jobs from GET /api/recommendations
 │   ├── Sidebar.jsx              # App navigation panel, workspace links, and login toggle
-│   └── StatCard.jsx             # Renders metric cards (Total, In Progress, Offers, Rejected)
+│   ├── StatCard.jsx             # Renders metric cards (Total, In Progress, Offers, Rejected)
+│   ├── TrackedJobs.jsx          # Tracked Jobs page: Saved / Applied / Dismissed tabs from the tracking API, with Restore for dismissed jobs
+│   └── TrackingButtons.jsx      # Save / Mark applied / Dismiss buttons that call PUT/DELETE /api/tracking/{job_id}
 ├── data/                        # Static and mock data files (easy to swap for APIs)
 │   ├── applications.js          # Initial array of tracked user job applications
 │   └── jobPostings.js           # Sample/explore job listings available to track
@@ -67,6 +69,8 @@ The login-required requests and private pages (JH-014: `src/api.js`, the private
 The ranked job dashboard (JH-042: `src/components/RecommendedJobs.jsx` and `src/components/RecommendedJobs.test.jsx`, the `match` prop and missing-field labels in `src/components/JobPostingCard.jsx`, the Dashboard changes in `src/App.jsx`, the recommended jobs styles in `src/App.css`, and the related updates to this README, `documentation/DATA_CONTRACT.md`, and `documentation/TESTING_GUIDE.md`) was generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/R4kpbYnXZdPw1xLbtn9zp7](https://claude.ai/artifact/R4kpbYnXZdPw1xLbtn9zp7) documents the GenAI interaction that led to my code.
 
 The job details page (JH-043: `src/components/JobDetails.jsx` and `src/components/JobDetails.test.jsx`, the `onViewDetails` button in `src/components/JobPostingCard.jsx`, the `onViewJob` prop and its test in `src/components/RecommendedJobs.jsx` and `src/components/RecommendedJobs.test.jsx`, the details page state in `src/App.jsx`, the job details styles in `src/App.css`, and the related updates to this README and `documentation/DATA_CONTRACT.md`) was generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/UbTyTLBaazs1g3pSoxqxRW](https://claude.ai/artifact/UbTyTLBaazs1g3pSoxqxRW) documents the GenAI interaction that led to my code.
+
+The save, dismiss, and applied buttons and tracking views (JH-046: `src/components/TrackingButtons.jsx`, `src/components/TrackedJobs.jsx`, and `src/App.tracking.test.jsx`, the shared tracking state and Tracked Jobs page in `src/App.jsx`, the tracking buttons in `src/components/RecommendedJobs.jsx`, `src/components/JobDetails.jsx`, and `src/components/JobPostingCard.jsx`, the Tracked Jobs link in `src/components/Sidebar.jsx`, the tracking styles in `src/App.css`, and the related updates to this README) were generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/XGufTsiUWtNy14UnC3P1q7](https://claude.ai/artifact/XGufTsiUWtNy14UnC3P1q7) documents the GenAI interaction that led to my code.
 
 ## How to Run
 

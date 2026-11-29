@@ -31,6 +31,7 @@ import JobApplicationRow from "./components/JobApplicationRow";
 import JobPostingCard from "./components/JobPostingCard";
 import RecommendedJobs from "./components/RecommendedJobs";
 import JobDetails from "./components/JobDetails";
+import TrackedJobs from "./components/TrackedJobs";
 
 // GenAI attribution:
 // Developed with assistance from ChatGPT (OpenAI).
@@ -52,7 +53,7 @@ import "./App.css";
 // Pages that need a signed-in user.
 // The Dashboard stays public: its recommendations section asks
 // signed-out users to sign in instead.
-const PRIVATE_PAGES = ["Profile"];
+const PRIVATE_PAGES = ["Profile", "Tracked Jobs"];
 
 // Where to send the user after signing in if they weren't
 // headed to a specific private page.
@@ -117,6 +118,93 @@ export default function App() {
 
     return () => controller.abort();
   }, []);
+
+  // JH-046: one shared copy of the user's tracking statuses
+  // ({ job_id: status }), loaded from GET /api/tracking, so the Dashboard,
+  // job details, and Tracked Jobs page always show the same status.
+  const [tracking, setTracking] = useState({});
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [trackingError, setTrackingError] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+
+    const controller = new AbortController();
+
+    async function loadTracking() {
+      setTracking({});
+      setTrackingError("");
+      setTrackingLoading(true);
+
+      try {
+        const response = await apiFetch("/api/tracking", {
+          signal: controller.signal,
+        });
+
+        // apiFetch already opens sign-in on a 401.
+        if (response.status === 401) return;
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || !Array.isArray(data.tracking)) {
+          throw new Error("Bad response");
+        }
+
+        if (!controller.signal.aborted) {
+          setTracking(
+            Object.fromEntries(
+              data.tracking.map((row) => [row.job_id, row.status])
+            )
+          );
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setTrackingError(
+            "We couldn't load your saved, applied, and dismissed jobs. Refresh the page to try again."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setTrackingLoading(false);
+        }
+      }
+    }
+
+    loadTracking();
+
+    return () => controller.abort();
+  }, [user]);
+
+  // Save, apply, or dismiss a job (status) or undo tracking (null).
+  // The shared map only changes after the server confirms, so a failed
+  // request never looks successful. Throws so the buttons can show an error.
+  async function updateTracking(jobId, status) {
+    const response = await apiFetch(
+      `/api/tracking/${jobId}`,
+      status
+        ? {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status }),
+          }
+        : { method: "DELETE" }
+    );
+
+    // A 404 on DELETE means the job was already untracked.
+    if (!response.ok && !(status === null && response.status === 404)) {
+      throw new Error("Tracking update failed");
+    }
+
+    setTracking((current) => {
+      const next = { ...current };
+      if (status) {
+        next[jobId] = status;
+      } else {
+        delete next[jobId];
+      }
+      return next;
+    });
+  }
 
   // Any 401 from apiFetch means the session is gone:
   // clear signed-in UI and ask to sign in again.
@@ -501,7 +589,28 @@ export default function App() {
           <JobDetails
             jobId={detailsJobId}
             onBack={() => setDetailsJobId(null)}
+            trackingStatus={tracking[detailsJobId]}
+            onUpdateTracking={updateTracking}
           />
+        ) : activePage === "Tracked Jobs" && user ? (
+          <>
+            <section className="page-heading">
+              <div>
+                <p className="eyebrow">YOUR CAREER WORKSPACE</p>
+                <h1>Tracked Jobs</h1>
+                <p className="page-description">
+                  Revisit the jobs you saved, applied to, or dismissed.
+                </p>
+              </div>
+            </section>
+
+            <TrackedJobs
+              tracking={tracking}
+              trackingLoading={trackingLoading}
+              trackingError={trackingError}
+              onUpdateTracking={updateTracking}
+            />
+          </>
         ) : activePage === "Job Postings" ? (
           <section className="postings-page">
             <div className="page-heading postings-heading">
@@ -764,12 +873,20 @@ export default function App() {
               </div>
             </section>
 
+            {activePage === "Dashboard" && user && trackingError && (
+              <p className="auth-status" role="alert">
+                {trackingError}
+              </p>
+            )}
+
             {activePage === "Dashboard" && (
               <RecommendedJobs
                 signedIn={Boolean(user)}
                 authLoading={authLoading}
                 onGoToProfile={() => navigate("Profile")}
                 onViewJob={setDetailsJobId}
+                tracking={tracking}
+                onUpdateTracking={updateTracking}
               />
             )}
 

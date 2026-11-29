@@ -1,9 +1,10 @@
-import { BriefcaseBusiness, LogIn, LogOut, ChevronRight, LayoutDashboard, FileText, Briefcase } from "lucide-react";
+import { BriefcaseBusiness, LogIn, LogOut, ChevronRight, LayoutDashboard, FileText, Briefcase, Bookmark } from "lucide-react";
 
 const navItems = [
   { label: "Job Postings", icon: Briefcase },
   { label: "Dashboard", icon: LayoutDashboard },
   { label: "Applied Jobs", icon: FileText },
+  { label: "Tracked Jobs", icon: Bookmark },
 ];
 
 export default function Sidebar({

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "../api";
+import TrackingButtons from "./TrackingButtons";
 
 // Only http(s) links are shown, so a "javascript:" or other unsafe URL
 // can never be opened from the details page.
@@ -22,7 +23,9 @@ function errorMessage(status) {
 // Job details page opened from a Dashboard recommendation (JH-043).
 // Loads GET /api/jobs/{job_id}. All posting text is rendered as plain
 // text through JSX, so nothing in it can run as HTML or script.
-export default function JobDetails({ jobId, onBack }) {
+// JH-046: trackingStatus comes from the same shared map as the Dashboard
+// cards, so both always show the same status.
+export default function JobDetails({ jobId, onBack, trackingStatus, onUpdateTracking }) {
   const [details, setDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -92,6 +95,15 @@ export default function JobDetails({ jobId, onBack }) {
         <h3 className="job-details-title">{job.title || "Job title not listed"}</h3>
         <p>{job.company || "Company not listed"}</p>
         <p>{job.location || "Location not listed"}</p>
+
+        {onUpdateTracking && (
+          <TrackingButtons
+            jobId={jobId}
+            jobTitle={job.title}
+            status={trackingStatus}
+            onUpdate={onUpdateTracking}
+          />
+        )}
 
         <p className="detail-label">Why it matches</p>
         <p>

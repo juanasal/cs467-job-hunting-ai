@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { apiFetch } from "../api";
 import JobPostingCard from "./JobPostingCard";
+import TrackingButtons from "./TrackingButtons";
 
 // The API has no freshness flag, so results count as outdated when the
 // most recently retrieved job is older than this many days.
@@ -21,7 +22,16 @@ function isOutdated(recommendations) {
 
 // Ranked job recommendations for the Dashboard (JH-042).
 // Jobs are shown in the order GET /api/recommendations returns them.
-export default function RecommendedJobs({ signedIn, authLoading, onGoToProfile, onViewJob }) {
+// JH-046: `tracking` is the shared { job_id: status } map from App.jsx.
+// The API leaves out dismissed jobs, so jobs dismissed here are hidden too.
+export default function RecommendedJobs({
+  signedIn,
+  authLoading,
+  onGoToProfile,
+  onViewJob,
+  tracking = {},
+  onUpdateTracking,
+}) {
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -71,6 +81,10 @@ export default function RecommendedJobs({ signedIn, authLoading, onGoToProfile, 
     return () => controller.abort();
   }, [signedIn]);
 
+  const visibleRecommendations = recommendations.filter(
+    ({ job }) => tracking[job.job_id] !== "dismissed"
+  );
+
   let content;
 
   if (authLoading) {
@@ -85,7 +99,7 @@ export default function RecommendedJobs({ signedIn, authLoading, onGoToProfile, 
     content = <p className="postings-empty" role="status">Loading your recommended jobs...</p>;
   } else if (error) {
     content = <p className="profile-form-error" role="alert">{error}</p>;
-  } else if (recommendations.length === 0) {
+  } else if (visibleRecommendations.length === 0) {
     content = (
       <div className="postings-empty" role="status">
         <p>
@@ -101,7 +115,7 @@ export default function RecommendedJobs({ signedIn, authLoading, onGoToProfile, 
   } else {
     content = (
       <>
-        {isOutdated(recommendations) && (
+        {isOutdated(visibleRecommendations) && (
           <p className="preference-warning" role="status">
             These results may be outdated. None of these jobs were retrieved
             in the last {OUTDATED_AFTER_DAYS} days, so some may no longer be
@@ -110,13 +124,22 @@ export default function RecommendedJobs({ signedIn, authLoading, onGoToProfile, 
         )}
 
         <div className="posting-results">
-          {recommendations.map(({ job, match }) => (
+          {visibleRecommendations.map(({ job, match }) => (
             <JobPostingCard
               key={job.job_id}
               job={job}
               match={match ?? null}
               onViewDetails={onViewJob ? () => onViewJob(job.job_id) : undefined}
-            />
+            >
+              {onUpdateTracking && (
+                <TrackingButtons
+                  jobId={job.job_id}
+                  jobTitle={job.title}
+                  status={tracking[job.job_id]}
+                  onUpdate={onUpdateTracking}
+                />
+              )}
+            </JobPostingCard>
           ))}
         </div>
 
@@ -138,8 +161,8 @@ export default function RecommendedJobs({ signedIn, authLoading, onGoToProfile, 
           <p>Ranked by fit score, best match first.</p>
         </div>
 
-        {signedIn && !loading && !error && recommendations.length > 0 && (
-          <span className="results-count">{recommendations.length} jobs</span>
+        {signedIn && !loading && !error && visibleRecommendations.length > 0 && (
+          <span className="results-count">{visibleRecommendations.length} jobs</span>
         )}
       </div>
 
