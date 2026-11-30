@@ -37,8 +37,9 @@ def make_jobs(test_settings):  # noqa: F811
         ids = []
         with transaction(test_settings) as conn:
             for _ in range(n):
+                job_overrides = {"company": f"Company {uuid.uuid4().hex}", **overrides}
                 job = make_job(
-                    external_job_id=f"jh051-{uuid.uuid4().hex}", **overrides
+                    external_job_id=f"jh051-{uuid.uuid4().hex}", **job_overrides
                 )
                 ids.append(upsert_job(conn, job))
         created.extend(ids)
