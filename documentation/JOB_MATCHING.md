@@ -114,6 +114,16 @@ statement grammar can miss qualifications in complex sentences. An ending ellips
 produces `description_partial`; an unmarked cutoff may go undetected. Extraction only
 uses the visible text.
 
+Adzuna previews are often flattened prose without these cues. If the rules above find no
+technical or soft skills, extraction falls back to scanning each sentence for the
+vocabulary as whole words, ignoring case. `JavaScript/TypeScript` yields both skills,
+`Java` does not match `JavaScript`, `Git` does not match `GitHub`, `SQL` does not match
+`MySQL`, and `React.js` or `ReactJS` counts as `react`. Communication skills, written
+communication, and verbal communication count as `communication`, and problem-solving
+counts as `problem solving`. Fallback skills have `unspecified` priority and their sentence
+as evidence. A match is skipped when a negation word appears in the three words before it.
+The fallback does not add education or experience minima.
+
 ## Preparing structured requirements
 
 Call `prepare_requirements(job, structured, warnings=())` with extracted or hand-authored

@@ -41,6 +41,17 @@ _ALTERNATIVE = re.compile(r"\bor\b|/")
 _LIST_SEPARATOR = re.compile(r"\s*(?:[,;]\s*(?:and\s+)?|\band\b)\s*")
 _DEGREE = re.compile(r"(associate|bachelor|master)(?:['’]s)? degree")
 _LEVEL = re.compile(r"(entry|mid|senior)(?:[- ]level)?(?: (?:work|professional))? experience")
+# Fallback scan for flattened previews: whole-word vocabulary matches, longest first.
+_ALIASES = {
+    "react.js": "react", "reactjs": "react",
+    "communication skills": "communication", "written communication": "communication",
+    "verbal communication": "communication", "problem-solving": "problem solving",
+}
+_TERM = re.compile(
+    r"(?<![\w#+])(?:"
+    + "|".join(map(re.escape, sorted(_TECHNICAL | _SOFT | _ALIASES.keys(), key=len, reverse=True)))
+    + r")(?![\w#+])"
+)
 
 
 def _statements(description):
@@ -152,6 +163,18 @@ def extract_requirements(job: Mapping) -> dict:
             if (section_priority and not evidence.startswith(("-", "•", "*"))
                     and target_count == sum(map(len, target_lists))):
                 section_priority = None
+
+        if not technical and not soft:
+            for evidence in _statements(description):
+                statement = normalize_skill(evidence)
+                # Skip a match only when a negation word is in the three words before it.
+                names = dict.fromkeys(
+                    _ALIASES.get(m[0], m[0]) for m in _TERM.finditer(statement)
+                    if not _NEGATION.search(" ".join(statement[:m.start()].split()[-3:]))
+                )
+                for name in names:
+                    target = {"priority": "unspecified", "evidence": evidence, "name": name}
+                    (technical if name in _TECHNICAL else soft).append(target)
 
     return {
         "technical_skills": technical,

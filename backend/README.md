@@ -90,7 +90,9 @@ python -m pytest tests/test_job_normalizer.py
 
 ## Job matching and recommendations
 
-`app/job_requirements.py` extracts qualifications from job descriptions.
+`app/job_requirements.py` extracts qualifications from job descriptions. When cue
+phrases such as "required" or "experience with" find no skills (common in flattened
+Adzuna previews), it falls back to whole-word vocabulary matches with `unspecified` priority.
 `app/job_matching.py` scores prepared requirements using `related-v1` by default.
 Pass `method_version="exact-v1"` to select the exact-match baseline.
 `app/match_evaluation.py` evaluates saved preferences and exposes
