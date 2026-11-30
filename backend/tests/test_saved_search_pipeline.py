@@ -36,14 +36,14 @@ def make_preferences(
     )
 
 
-def make_raw_job(job_id):
+def make_raw_job(job_id, title=None, company="Example Company", location="Los Angeles"):
     return {
         "id": str(job_id),
-        "title": "Software Engineer",
+        "title": f"Software Engineer {job_id}" if title is None else title,
         "description": "Develop and maintain software.",
         "redirect_url": f"https://example.com/jobs/{job_id}",
-        "company": {"display_name": "Example Company"},
-        "location": {"display_name": "Los Angeles"},
+        "company": {"display_name": company},
+        "location": {"display_name": location},
         "created": "2026-11-01T12:00:00Z",
     }
 
@@ -169,6 +169,40 @@ def test_collection_normalizes_jobs_and_ignores_duplicates():
 
     assert result["queries_requested"] == 2
     assert result["pages_requested"] == 2
+
+
+def test_collection_skips_same_title_and_company_in_other_locations():
+    preferences = make_preferences(result_count=3)
+
+    client = FakeAdzunaClient({
+        ("Software Engineer", "Los Angeles", 1): [
+            make_raw_job(101, "Software Engineer", "Acme", "Los Angeles"),
+            make_raw_job(102, " software  ENGINEER ", "acme ", "Seattle"),
+            make_raw_job(103, "Software Engineer", "Other Co"),
+            make_raw_job(104, "Data Analyst", "Acme"),
+            make_raw_job(105, "Software Engineer", "ACME", "Denver"),
+        ],
+    })
+
+    result = pipeline.collect_jobs(preferences, client)
+
+    # The duplicates do not use up the result count.
+    assert [
+        job["external_job_id"] for job in result["jobs"]
+    ] == ["101", "103", "104"]
+
+
+def test_collection_keeps_same_title_when_company_is_missing():
+    preferences = make_preferences(result_count=5)
+    jobs = [make_raw_job(101, "Software Engineer"), make_raw_job(102, "Software Engineer")]
+    for job in jobs:
+        del job["company"]
+
+    client = FakeAdzunaClient({("Software Engineer", "Los Angeles", 1): jobs})
+
+    result = pipeline.collect_jobs(preferences, client)
+
+    assert len(result["jobs"]) == 2
 
 
 def test_collection_skips_invalid_jobs():

@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 import re
 
 from app.job_matching import normalize_skill, prepare_requirements, score_job
+from app.job_normalizer import title_company_key
 from app.job_requirements import extract_requirements
 
 
@@ -190,6 +191,7 @@ def recommend_jobs(profile, jobs, preferences):
         return []
 
     eligible = []
+    title_keys = {}
     for job in jobs:
         if not isinstance(job, Mapping):
             continue
@@ -202,8 +204,30 @@ def recommend_jobs(profile, jobs, preferences):
             continue
         if result["eligible"]:
             eligible.append(result)
+            title_keys[result["job_id"]] = title_company_key(job)
 
     eligible.sort(key=lambda result: (-result["qualification"]["match_score"], result["job_id"]))
+
+    # Keep one copy of a job posted in several locations: the highest score,
+    # then the copy matching a saved location, then the lowest job ID.
+    best_copies = {}
+    for result in eligible:
+        key = title_keys[result["job_id"]]
+        if key is None:
+            continue
+        rank = (
+            -result["qualification"]["match_score"],
+            result["preference_statuses"]["location"] != "compatible",
+            result["job_id"],
+        )
+        if key not in best_copies or rank < best_copies[key][0]:
+            best_copies[key] = (rank, result["job_id"])
+    kept_ids = {job_id for _, job_id in best_copies.values()}
+    eligible = [
+        result for result in eligible
+        if title_keys[result["job_id"]] is None or result["job_id"] in kept_ids
+    ]
+
     recommendations = []
     for result in eligible[:preferences.result_count]:
         qualification = result["qualification"]

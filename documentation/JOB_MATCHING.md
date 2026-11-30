@@ -53,6 +53,10 @@ the existing preference evaluation and qualification score for each candidate.
 - Eligible jobs are ordered by descending final (rounded) `match_score`. Ties use
   ascending `job_id`, regardless of candidate order. The saved `result_count` is applied
   after sorting and limits recommendations within the supplied candidate pool.
+- Jobs with the same title and company (ignoring case and extra spaces) are one job
+  posted in several locations. Only one copy is kept, before `result_count` is applied:
+  the highest score, then the copy in a saved location, then the lowest `job_id`. Jobs
+  missing a title or company are never merged.
 - Strict preference mismatches exclude jobs. Soft mismatches and unverified preferences
   are explained when relevant and leave the score unchanged. Job titles still guide
   collection. The explanation reports location, workplace, and salary comparisons

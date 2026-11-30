@@ -26,6 +26,21 @@ def _clean_string(value):
     return value or None
 
 
+def title_company_key(job):
+    """Return a case- and space-insensitive (title, company) key, or None.
+
+    Jobs without both a title and a company return None so unrelated
+    postings are never merged.
+    """
+    parts = []
+    for field in ("title", "company"):
+        value = job.get(field)
+        if not isinstance(value, str) or not value.strip():
+            return None
+        parts.append(" ".join(value.split()).casefold())
+    return tuple(parts)
+
+
 def _nested_display_name(job, field):
     """Return display_name from a nested Adzuna object."""
     value = job.get(field)
