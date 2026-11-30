@@ -99,6 +99,7 @@ def test_feed_uses_current_matching_inputs_without_mysql(monkeypatch):
         {
             **make_job(description=f"Required: {skill}."),
             "job_id": job_id,
+            "title": f"{skill} Engineer",
             "date_posted": timestamp.date(),
             "retrieved_at": timestamp,
             "first_seen_at": timestamp,

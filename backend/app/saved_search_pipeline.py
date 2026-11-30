@@ -11,7 +11,7 @@ Reviewed and adapted for the CS467 Job Hunting AI project.
 from app.adzuna_client import AdzunaClient, get_adzuna_credentials
 from app.config import get_settings
 from app.db import transaction
-from app.job_normalizer import normalize_adzuna_job
+from app.job_normalizer import normalize_adzuna_job, title_company_key
 from app.job_repository import upsert_job
 from app.search_preferences import load_preferences
 
@@ -95,6 +95,7 @@ def collect_jobs(preferences, client):
 
     normalized_jobs = []
     seen_jobs = set()
+    seen_titles = set()
     pages_requested = 0
     queries_requested = 0
     skipped_jobs = 0
@@ -139,7 +140,17 @@ def collect_jobs(preferences, client):
                 if key in seen_jobs:
                     continue
 
+                # Skip the same job posted in other locations.
+                title_key = title_company_key(job)
+
+                if title_key in seen_titles:
+                    continue
+
                 seen_jobs.add(key)
+
+                if title_key is not None:
+                    seen_titles.add(title_key)
+
                 normalized_jobs.append(job)
 
                 if len(normalized_jobs) >= result_limit:
