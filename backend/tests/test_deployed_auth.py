@@ -89,7 +89,9 @@ def test_hosted_login_protected_session_and_csrf_logout():
     csrf = next((cookie for cookie in cookies if cookie.name == "csrf_token"), None)
     assert session is not None, "Production __Host-session cookie was not set."
     assert session.secure, "Session cookie is missing Secure."
-    assert session._rest.get("httponly") is not None, "Session cookie is not HttpOnly."
+    assert any(
+        attribute.lower() == "httponly" for attribute in session._rest
+    ), "Session cookie is not HttpOnly."
     assert session.path == "/" and not session.domain_specified
     assert session.get_nonstandard_attr("SameSite", "").lower() == "lax"
     assert csrf is not None and csrf.secure, "Secure CSRF cookie was not set."
