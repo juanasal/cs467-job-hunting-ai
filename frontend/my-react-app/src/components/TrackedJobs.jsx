@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
-import { apiFetch } from "../api";
 import JobPostingCard from "./JobPostingCard";
 import TrackingButtons from "./TrackingButtons";
+import useJobDetails from "./useJobDetails";
 
 const TABS = [
   { status: "saved", label: "Saved" },
@@ -16,35 +16,12 @@ const TABS = [
 // title and company come from GET /api/jobs/{job_id}.
 export default function TrackedJobs({ tracking, trackingLoading, trackingError, onUpdateTracking }) {
   const [activeTab, setActiveTab] = useState("saved");
-  // job_id -> job object, or null if it couldn't be loaded.
-  const [jobs, setJobs] = useState({});
-  const requested = useRef(new Set());
 
   const jobIds = Object.keys(tracking)
     .filter((jobId) => tracking[jobId] === activeTab)
     .map(Number);
-  const jobIdsKey = jobIds.join(",");
-
-  useEffect(() => {
-    const ids = jobIdsKey ? jobIdsKey.split(",").map(Number) : [];
-
-    ids.forEach(async (jobId) => {
-      if (requested.current.has(jobId)) return;
-      requested.current.add(jobId);
-
-      let job = null;
-      try {
-        const response = await apiFetch(`/api/jobs/${jobId}`);
-        const data = await response.json().catch(() => ({}));
-        if (response.ok && data.job) job = data.job;
-      } catch {
-        // Shown below as a job that couldn't be loaded.
-      }
-
-      setJobs((current) => ({ ...current, [jobId]: job }));
-    });
-    // Keyed on jobIdsKey, which only changes when the list of IDs does.
-  }, [jobIdsKey]);
+  // job_id -> job object, or null if it couldn't be loaded.
+  const jobs = useJobDetails(jobIds);
 
   const activeLabel = TABS.find((tab) => tab.status === activeTab).label;
 

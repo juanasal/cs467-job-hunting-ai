@@ -53,6 +53,10 @@ the existing preference evaluation and qualification score for each candidate.
 - Eligible jobs are ordered by descending final (rounded) `match_score`. Ties use
   ascending `job_id`, regardless of candidate order. The saved `result_count` is applied
   after sorting and limits recommendations within the supplied candidate pool.
+- Jobs with the same title and company (ignoring case and extra spaces) are one job
+  posted in several locations. Only one copy is kept, before `result_count` is applied:
+  the highest score, then the copy in a saved location, then the lowest `job_id`. Jobs
+  missing a title or company are never merged.
 - Strict preference mismatches exclude jobs. Soft mismatches and unverified preferences
   are explained when relevant and leave the score unchanged. Job titles still guide
   collection. The explanation reports location, workplace, and salary comparisons
@@ -109,6 +113,16 @@ leave the scorable minimum empty and produce a warning. The fixed vocabulary and
 statement grammar can miss qualifications in complex sentences. An ending ellipsis
 produces `description_partial`; an unmarked cutoff may go undetected. Extraction only
 uses the visible text.
+
+Adzuna previews are often flattened prose without these cues. If the rules above find no
+technical or soft skills, extraction falls back to scanning each sentence for the
+vocabulary as whole words, ignoring case. `JavaScript/TypeScript` yields both skills,
+`Java` does not match `JavaScript`, `Git` does not match `GitHub`, `SQL` does not match
+`MySQL`, and `React.js` or `ReactJS` counts as `react`. Communication skills, written
+communication, and verbal communication count as `communication`, and problem-solving
+counts as `problem solving`. Fallback skills have `unspecified` priority and their sentence
+as evidence. A match is skipped when a negation word appears in the three words before it.
+The fallback does not add education or experience minima.
 
 ## Preparing structured requirements
 

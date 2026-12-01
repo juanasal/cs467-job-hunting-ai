@@ -47,6 +47,35 @@ def test_recommendations_sort_by_final_score_then_job_id_and_apply_limit(recomme
     assert recommend_jobs(profile, jobs, strict) == results[1:2]
 
 
+def test_recommendations_keep_one_copy_per_title_and_company(recommendation_inputs):
+    profile, preferences = recommendation_inputs
+    copy = {"title": "Software Engineer", "company": "Acme", "workplace_type": "hybrid",
+            "description": "Required: Python."}
+    jobs = [
+        {**copy, "job_id": 1, "location": "Seattle, WA"},
+        {**copy, "job_id": 2, "location": "Portland, OR",
+         "title": " software  ENGINEER ", "company": "acme"},
+        {**copy, "job_id": 3, "location": "Denver, CO",
+         "description": "Required: Python. Bachelor degree required."},
+        {**copy, "job_id": 4, "company": "Other Co", "location": "Seattle, WA"},
+        {"job_id": 5, "title": "Data Analyst", "company": "Acme", "description": "Required: SQL."},
+        {"job_id": 6, "title": "Data Analyst", "description": "Required: SQL."},
+        {"job_id": 7, "title": "Data Analyst", "description": "Required: SQL."},
+    ]
+    results = recommend_jobs(profile, jobs, preferences.model_copy(update={"result_count": 5}))
+    # Job 3 scores highest. Jobs 1 and 2 are copies of it and are dropped.
+    # Jobs without a company are never merged.
+    assert [row["job_id"] for row in results] == [3, 4, 5, 6, 7]
+
+    # With equal scores, the copy in the saved location is kept, and the
+    # result count still fills with other jobs.
+    results = recommend_jobs(profile, jobs[:2] + jobs[3:], preferences.model_copy(update={"result_count": 2}))
+    assert [row["job_id"] for row in results] == [2, 4]
+
+    strict = preferences.model_copy(update={"strict_location": True})
+    assert [row["job_id"] for row in recommend_jobs(profile, jobs, strict)] == [2, 5, 6, 7]
+
+
 def test_recommendation_explanation_reflects_scoring_evidence(recommendation_inputs):
     profile, preferences = recommendation_inputs
     job = {

@@ -120,3 +120,74 @@ def test_unpunctuated_employer_heading_ends_qualification_section():
         "description": "Required skills:\n- Python\nOur tech stack\n- Java"
     })
     assert result["skills"] == [target("name", "python", "required", "- Python")]
+
+
+SRI_TECH_PREVIEW = (
+    "Job ID: SRJ_7021 Location: Dallas, TX Employment Type: 1099, C2C, W-2 Company: "
+    "SRI Tech Solutions Job Title: Frontend Developer ReactJS Location – Dallas, TX "
+    "(Day 1 Onsite) J ob Description: Basic Qualifications Minimum 2 years of relevant "
+    "professional experience using a modern UI programming language (JavaScript/TypeScript) "
+    "Experience building modern UI products using React Proven ability to work across "
+    "different teams and deliver complex products with multiple stakeholders BS. "
+    "or higher in Co…"
+)
+
+
+def test_fallback_finds_skills_in_flattened_adzuna_preview():
+    job = {"job_id": 7021, "description": SRI_TECH_PREVIEW}
+    result = extract_requirements(job)
+    evidence = SRI_TECH_PREVIEW[:SRI_TECH_PREVIEW.index("BS.") + 3]
+    assert result["technical_skills"] == [
+        target("name", name, "unspecified", evidence)
+        for name in ("react", "javascript", "typescript")
+    ]
+    assert result["soft_skills"] == []
+    assert result["education"] is None
+    assert result["experience"] is None
+    prepared = prepare_requirements(job, result, warnings=result["warnings"])
+    profile = {
+        "user_id": 1, "skills": ["React", "JavaScript", "TypeScript"],
+        "education_level": "bachelor", "experience_level": "entry",
+    }
+    assert score_job(profile, job, requirements=prepared)["match_score"] > 0
+
+
+def test_fallback_matches_whole_words_only():
+    result = extract_requirements({
+        "description": "We use JavaScript, GitHub and MySQL. Our team ships React.js apps."
+    })
+    assert [t["name"] for t in result["skills"]] == ["javascript", "react"]
+
+
+def test_fallback_skips_negated_matches_and_maps_soft_skill_aliases():
+    evidence = "Strong written communication, verbal communication, problem-solving and SQL."
+    result = extract_requirements({
+        "description": "No prior Python experience needed. " + evidence
+    })
+    assert result["technical_skills"] == [target("name", "sql", "unspecified", evidence)]
+    assert result["soft_skills"] == [
+        target("name", name, "unspecified", evidence)
+        for name in ("communication", "problem solving")
+    ]
+
+
+def test_fallback_ignores_negation_far_from_the_skill():
+    result = extract_requirements({
+        "description": (
+            "Build UIs with React and JavaScript, including but not limited to dashboards..."
+        )
+    })
+    assert [t["name"] for t in result["skills"]] == ["react", "javascript"]
+
+
+def test_fallback_maps_communication_skills_to_communication():
+    result = extract_requirements({
+        "description": "Strong communication skills and Python experience..."
+    })
+    assert [t["name"] for t in result["technical_skills"]] == ["python"]
+    assert [t["name"] for t in result["soft_skills"]] == ["communication"]
+
+
+def test_fallback_does_not_run_when_cue_rules_find_skills():
+    result = extract_requirements({"description": "Python required. We also use Docker."})
+    assert result["skills"] == [target("name", "python", "required", "Python required.")]

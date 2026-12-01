@@ -13,7 +13,10 @@ The implementation is in `app/saved_search_pipeline.py`.
 2. Build Adzuna queries using job titles and locations.
 3. Fetch job listings from Adzuna.
 4. Normalize each listing using `normalize_adzuna_job()`.
-5. Remove duplicate jobs based on source and external job ID.
+5. Remove duplicate jobs based on source and external job ID, and skip
+   a job whose title and company (ignoring case and extra spaces) match
+   one already collected in the run, so the same job posted in several
+   locations is collected once.
 6. Save normalized jobs using `upsert_job()`.
 
 The database repository preserves existing job IDs and prevents
@@ -50,7 +53,8 @@ build Adzuna queries.
 - Maximum 100 normalized jobs collected per execution.
 - Collection stops when the result limit is reached.
 - Repeated title/location combinations are skipped.
-- Duplicate jobs are removed before database upsert.
+- Duplicate jobs are removed before database upsert. Skipped
+  multi-location copies do not count toward the result limit.
 - Searches without job titles are rejected.
 - Searches without locations omit the `where` parameter.
 

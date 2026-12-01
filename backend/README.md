@@ -90,13 +90,18 @@ python -m pytest tests/test_job_normalizer.py
 
 ## Job matching and recommendations
 
-`app/job_requirements.py` extracts qualifications from job descriptions.
+`app/job_requirements.py` extracts qualifications from job descriptions. When cue
+phrases such as "required" or "experience with" find no skills (common in flattened
+Adzuna previews), it falls back to whole-word vocabulary matches with `unspecified` priority.
 `app/job_matching.py` scores prepared requirements using `related-v1` by default.
 Pass `method_version="exact-v1"` to select the exact-match baseline.
 `app/match_evaluation.py` evaluates saved preferences and exposes
 `recommend_jobs(profile, jobs, preferences)` for ranked recommendations with
 evidence-based explanations. It accepts normalized, persisted job records and
-applies the saved result limit after sorting.
+applies the saved result limit after sorting. Jobs with the same title and company
+(ignoring case and extra spaces) are treated as one job posted in several locations,
+and only one copy is recommended: the highest score, then the copy in a saved
+location, then the lowest `job_id`.
 See [usage, rules, and comparison results](../documentation/JOB_MATCHING.md).
 Run `python -m pytest tests/test_job_requirements.py tests/test_job_matching.py tests/test_match_evaluation.py -q` from `backend/`.
 
@@ -238,6 +243,7 @@ The feed loads the user's saved skills, education, experience, and search prefer
 Rules:
 
 - **Order:** highest `match_score` first; ties go to the lower `job_id` (the same rule as `recommend_jobs`).
+- **Multi-location postings.** Only one copy of a job with the same title and company is returned (see [Job matching and recommendations](#job-matching-and-recommendations)).
 - **Preferences.** The saved `result_count` applies after ranking. Strict location, workplace, and salary mismatches exclude a job. Soft mismatches and unverified values appear in the explanation. Saved titles guide explicit collection.
 - **Tracking.** Dismissed jobs are excluded from the feed. Saved and applied jobs remain eligible subject to job activity, preferences, and the result limit. Job details still work for a dismissed job. See the [Job tracking API](#job-tracking-api).
 - **Inactive jobs** (`is_active = false`) are left out of the feed. Job details still returns them, with `is_active: false`, so saved and applied jobs can still be opened. Nothing marks jobs inactive automatically yet (see `db/README.md`).
@@ -516,3 +522,5 @@ The access control tests (JH-011: `tests/test_access_control.py`, the `TEST_DB_*
 The registration tests (JH-009: the registration tests in `tests/test_auth.py` and the related updates to `documentation/AUTHENTICATION_TESTING.md`) were generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/HTwKKJGpPc4Pj9i6zh3rrX](https://claude.ai/artifact/HTwKKJGpPc4Pj9i6zh3rrX) documents the GenAI interaction that led to my code.
 
 The recommendations and job details API (JH-041: `app/recommendations.py`, the router registration in `app/main.py`, `tests/test_recommendations.py`, `db/migrations/005_add_jobs_is_active.sql` and its step in `.github/workflows/ci.yml`, the recommendations and job details API section of this README, and the related updates to `db/README.md`, `documentation/DATA_CONTRACT.md`, and `documentation/TESTING_GUIDE.md`) was generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/EXzzqUxUhQVS5W6WbbnsxM](https://claude.ai/artifact/EXzzqUxUhQVS5W6WbbnsxM) documents the GenAI interaction that led to my code.
+
+Showing one copy of jobs posted in multiple locations (no ticket: `title_company_key` in `app/job_normalizer.py`, the title and company checks in `collect_jobs` in `app/saved_search_pipeline.py` and `recommend_jobs` in `app/match_evaluation.py`, the related tests in `tests/test_saved_search_pipeline.py`, `tests/test_match_evaluation.py`, and `tests/test_recommendations.py`, and the related updates to this README, `JH-029_SAVED_SEARCH_PIPELINE.md`, and `documentation/JOB_MATCHING.md`) was generated with the help of Claude (Claude Code). This transcript [https://claude.ai/artifact/JoPKc9jroXrCUbDJ2M7qSE](https://claude.ai/artifact/JoPKc9jroXrCUbDJ2M7qSE) documents the GenAI interaction that led to my code.

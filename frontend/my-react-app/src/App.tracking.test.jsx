@@ -54,7 +54,11 @@ function fakeBackend(path, options = {}) {
 
     if (method === "PUT") {
       serverTracking[jobId] = JSON.parse(options.body).status;
-      return mockResponse({ job_id: jobId, status: serverTracking[jobId] });
+      return mockResponse({
+        job_id: jobId,
+        status: serverTracking[jobId],
+        updated_at: "2026-11-29T12:00:00Z",
+      });
     }
     if (method === "DELETE") {
       delete serverTracking[jobId];
@@ -230,5 +234,76 @@ describe("JH-046 tracking buttons", () => {
 
     expect(await screen.findByRole("heading", { name: "Frontend Developer" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Data Analyst" })).toBeNull();
+  });
+});
+
+describe("applications table", () => {
+  function table() {
+    return screen.getByRole("table");
+  }
+
+  it("lists applied jobs from the tracking API with their applied date", async () => {
+    serverTracking = { 1: "applied", 2: "saved" };
+    await renderSignedIn();
+
+    expect(await within(await screen.findByRole("table")).findByText("Example Corp")).toBeInTheDocument();
+    expect(within(table()).getByText("Data Analyst")).toBeInTheDocument();
+    expect(within(table()).getByText("Portland, OR")).toBeInTheDocument();
+    expect(within(table()).getByText("Nov 28, 2026")).toBeInTheDocument();
+    expect(within(table()).getByText("Applied")).toBeInTheDocument();
+    // Saved jobs are not applications.
+    expect(within(table()).queryByText("Acme")).toBeNull();
+
+    // No fake stat cards or status filter.
+    expect(screen.queryByText("Total Applications")).toBeNull();
+    expect(screen.queryByLabelText("Filter by status")).toBeNull();
+  });
+
+  it("adds a job marked applied and opens its details page from Applied Jobs", async () => {
+    const user = userEvent.setup();
+    await renderSignedIn();
+
+    expect(await screen.findByText("No applied jobs yet")).toBeInTheDocument();
+
+    await screen.findByRole("group", { name: "Track Data Analyst" });
+    await user.click(within(card("Data Analyst")).getByRole("button", { name: "Mark applied" }));
+
+    expect(await within(await screen.findByRole("table")).findByText("Example Corp")).toBeInTheDocument();
+    expect(within(table()).getByText("Nov 29, 2026")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Applied Jobs" }));
+    expect(screen.getByRole("heading", { name: "All Applications" })).toBeInTheDocument();
+
+    await user.click(within(table()).getByRole("button", { name: "View Example Corp application" }));
+    expect(await screen.findByRole("heading", { name: "Job Details" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("filters applied jobs with the search box", async () => {
+    serverTracking = { 1: "applied", 2: "applied" };
+    const user = userEvent.setup();
+    await renderSignedIn();
+
+    await within(await screen.findByRole("table")).findByText("Acme");
+    await within(table()).findByText("Example Corp");
+
+    await user.type(screen.getByLabelText("Search jobs"), "acme");
+
+    expect(within(table()).getByText("Acme")).toBeInTheDocument();
+    expect(within(table()).queryByText("Example Corp")).toBeNull();
+  });
+
+  it("asks signed-out users to sign in and has no track button on job postings", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(mockResponse({}, 401)));
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(
+      await screen.findByText("Sign in to see the jobs you've applied to.")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Job Postings" }));
+    expect(screen.queryByRole("button", { name: "Track application" })).toBeNull();
   });
 });
